@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Daily Plan</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f5f4; color: #1d2b27; }
+  header { background: #1f6f5c; color: #fff; padding: 20px 16px; text-align: center; }
+  header .persian { font-size: 1.5rem; font-weight: 600; }
+  header .gregorian { font-size: 1.1rem; opacity: .9; margin-top: 4px; }
+  .nav { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
+  .nav button { background: rgba(255,255,255,.2); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 1rem; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  .progress { height: 10px; background: #d7e2de; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .progress div { height: 100%; width: 0; background: #1f6f5c; transition: width .3s; }
+  .count { text-align: center; margin-bottom: 16px; font-size: .95rem; }
+  label.task { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-size: 1.05rem; }
+  label.task input { width: 24px; height: 24px; accent-color: #1f6f5c; }
+  label.task.done span { text-decoration: line-through; opacity: .55; }
+</style>
+</head>
+<body>
+<header>
+  <div class="persian" id="persian"></div>
+  <div class="gregorian" id="gregorian"></div>
+  <div class="nav">
+    <button id="prev">&larr; Previous</button>
+    <button id="today">Today</button>
+    <button id="next">Next &rarr;</button>
+  </div>
+</header>
+<main>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</main>
+<script>
+const TASKS = [
+  "Morning prayer",
+  "Noon prayer",
+  "Night prayer",
+  "English study",
+  "Daily exercise",
+  "Handwriting / calligraphy practice",
+  "School topics",
+  "Make content for my channel"
+];
+
+let current = new Date();
+
+function key(d) {
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function load(d) {
+  try { return JSON.parse(localStorage.getItem("plan-" + key(d))) || {}; }
+  catch (e) { return {}; }
+}
+
+function save(d, data) {
+  localStorage.setItem("plan-" + key(d), JSON.stringify(data));
+}
+
+function render() {
+  document.getElementById("persian").textContent =
+    new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(current);
+  document.getElementById("gregorian").textContent =
+    new Intl.DateTimeFormat("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(current);
+
+  const data = load(current);
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  let done = 0;
+  TASKS.forEach((name, i) => {
+    const checked = !!data[i];
+    if (checked) done++;
+    const label = document.createElement("label");
+    label.className = "task" + (checked ? " done" : "");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = checked;
+    box.onchange = () => {
+      const d = load(current);
+      d[i] = box.checked;
+      save(current, d);
+      render();
+    };
+    const text = document.createElement("span");
+    text.textContent = name;
+    label.appendChild(box);
+    label.appendChild(text);
+    list.appendChild(label);
+  });
+  document.getElementById("bar").style.width = (done / TASKS.length * 100) + "%";
+  document.getElementById("count").textContent = done + " of " + TASKS.length + " done";
+}
+
+document.getElementById("prev").onclick = () => { current.setDate(current.getDate() - 1); render(); };
+document.getElementById("next").onclick = () => { current.setDate(current.getDate() + 1); render(); };
+document.getElementById("today").onclick = () => { current = new Date(); render(); };
+
+render();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
